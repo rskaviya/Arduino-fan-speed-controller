@@ -1,0 +1,65 @@
+
+
+#include <DHT.h>
+#include <DHT_U.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+#define DHTPIN 2
+#define DHTTYPE DHT11
+
+DHT_Unified dht(DHTPIN, DHTTYPE);
+
+const int potPin = A0;
+const int fanPin = 3;
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+void setup() {
+    dht.begin();
+  pinMode(fanPin, OUTPUT);
+  lcd.begin();
+  lcd.backlight();
+  lcd.setCursor(0,0);
+  lcd.print("Temp Fan Control");
+  lcd.setCursor(0,1);
+  lcd.print("by Your Name");
+  delay(2000);
+  lcd.clear();
+}
+
+void loop() {
+  int minTemp=20;
+  int maxTemp=40;
+  int minPWN=0;
+  int maxPWN=255;
+  sensors_event_t event;
+  dht.temperature().getEvent(&event);
+  if (isnan(event.temperature)) {
+    // Handle error
+  } else {
+    float temperature = event.temperature;
+    int thresholdMin= map(analogRead(potPin),0,1023,minTemp,maxTemp);
+    int thresholdMax= thresholdMin+5;
+
+    int pwnValue;
+    if (temperature < thresholdMin) {
+      pwnValue=minPWN;
+          } else if (temperature> thresholdMax){
+      pwnValue=maxPWN;
+          }else{
+            pwnValue=map(temperature,thresholdMin,thresholdMax,minPWN,maxPWN);
+          }
+          analogWrite(fanPin,pwnValue);
+          
+    lcd.clear();
+    lcd.setCursor(0,0);
+    lcd.print("Temp: ");
+    lcd.print(temperature);
+    lcd.print("C");
+    lcd.setCursor(0, 1);
+    lcd.print("Fan Speed: ");
+    lcd.print(map(pwnValue,minPWN,maxPWN,0,100));
+    lcd.print("%");
+  }
+    delay(1000);
+}
